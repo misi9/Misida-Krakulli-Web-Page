@@ -20,23 +20,29 @@ type Section = 'dashboard' | 'products' | 'orders';
 type SortDirection = 'desc' | 'asc';
 
 const pageSize = 5;
-const defaultPortfolioUrl = 'http://127.0.0.1:8090/index.html#projects';
+const publicPortfolioUrl = 'https://misi9.github.io/Misida-Krakulli-Web-Page/index.html#projects';
+const localPortfolioUrl = 'http://127.0.0.1:8090/index.html#projects';
+
+function isLoopbackHost(hostname: string): boolean {
+  return ['localhost', '127.0.0.1', '[::1]'].includes(hostname);
+}
 
 function getPortfolioUrl(): string {
+  const local = isLoopbackHost(location.hostname);
+  const defaultPortfolioUrl = local ? localPortfolioUrl : publicPortfolioUrl;
   const source = new URLSearchParams(location.search).get('portfolio');
+
   if (source) {
     try {
       const url = new URL(source);
+      if (url.href === publicPortfolioUrl) return publicPortfolioUrl;
       const isWebUrl = url.protocol === 'http:' || url.protocol === 'https:';
-      const isLocal = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
-      const isPublishedPortfolio = url.origin === 'https://misi9.github.io'
-        && url.pathname === '/Misida-Krakulli-Web-Page/index.html'
-        && url.hash === '#projects';
-      if (isWebUrl && (isLocal || isPublishedPortfolio) && !url.username && !url.password) return url.href;
+      if (local && isWebUrl && isLoopbackHost(url.hostname) && !url.username && !url.password) return url.href;
     } catch {
       return defaultPortfolioUrl;
     }
   }
+
   return defaultPortfolioUrl;
 }
 

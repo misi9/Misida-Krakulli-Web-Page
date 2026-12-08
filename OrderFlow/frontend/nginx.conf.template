@@ -1,0 +1,24 @@
+server {
+    listen 80;
+    root /usr/share/nginx/html;
+    index index.html;
+    resolver ${NGINX_LOCAL_RESOLVERS} valid=10s;
+    set $catalog_upstream catalog:8080;
+    set $orders_upstream orders:8080;
+
+    location /api/products {
+        proxy_pass http://$catalog_upstream;
+    }
+
+    location /api/orders {
+        proxy_pass http://$orders_upstream;
+    }
+
+    location = /api/dashboard {
+        proxy_pass http://$orders_upstream;
+    }
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+}

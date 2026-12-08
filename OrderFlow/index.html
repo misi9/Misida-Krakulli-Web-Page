@@ -25,7 +25,7 @@
 </head>
 <body>
   <main>
-    <a class="webpage-back" id="back-to-webpage" href="../index.html#projects"><span aria-hidden="true">←</span> Back to my webpage</a>
+    <a class="webpage-back" href="../index.html#projects"><span aria-hidden="true">←</span> Back to my webpage</a>
     <h1>OrderFlow</h1>
     <p class="intro">A full-stack order management app. Maintain a product catalog, create and close orders, and track completed sales in the dashboard.</p>
     <p class="stack">Angular · TypeScript · ASP.NET Core · C# · REST/JSON · SQLite Views · Docker Compose</p>
@@ -38,18 +38,9 @@
         <h2 id="how-it-works">How it works</h2>
         <p>When a customer submits an order, the client sends the list of products and their quantities as a JSON payload to the Orders API. The Orders service retrieves each product’s current price from the Catalog API and saves it with the matching order line.</p>
         <p>Each service has its own SQLite database. SQL views calculate order totals and revenue from completed orders.</p>
-        <a class="button" id="open-local-app" href="http://localhost:8080/">Open local App</a>
+        <a class="button" href="https://orderflow.212-237-3-63.sslip.io/">Open OrderFlow</a>
       </div>
     </section>
   </main>
-  <script>
-    if (location.protocol === 'http:' || location.protocol === 'https:') {
-      const openApp = document.getElementById('open-local-app');
-      const portfolio = document.getElementById('back-to-webpage');
-      const appUrl = new URL(openApp.href);
-      appUrl.searchParams.set('portfolio', portfolio.href);
-      openApp.href = appUrl.href;
-    }
-  </script>
 </body>
 </html>

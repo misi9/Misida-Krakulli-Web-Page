@@ -1,0 +1,27 @@
+name: orderflow
+
+services:
+  catalog:
+    image: orderflow-vps-catalog:${ORDERFLOW_IMAGE_TAG:-latest}
+    restart: unless-stopped
+
+  orders:
+    image: orderflow-vps-orders:${ORDERFLOW_IMAGE_TAG:-latest}
+    restart: unless-stopped
+
+  frontend:
+    image: orderflow-vps-frontend:${ORDERFLOW_IMAGE_TAG:-latest}
+    build:
+      args:
+        APP_BASE_HREF: ./
+    restart: unless-stopped
+    networks:
+      default:
+      ingress:
+        aliases:
+          - orderflow-frontend
+
+networks:
+  ingress:
+    external: true
+    name: ${ORDERFLOW_INGRESS_NETWORK:?Set ORDERFLOW_INGRESS_NETWORK to the reverse proxy network}
