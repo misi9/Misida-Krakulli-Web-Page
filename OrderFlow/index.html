@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OrderFlow | Misida Krakulli</title>
+  <link rel="stylesheet" href="../project-navigation.css">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #daf4f5; color: #3d3341; font-family: Georgia, 'Times New Roman', serif; line-height: 1.55; }
+    main { max-width: 70rem; margin: auto; padding: 2rem clamp(1rem, 5vw, 4rem) 4rem; }
+    a:focus-visible { outline: 3px solid #6d208e; outline-offset: 4px; }
+    h1 { margin: 1.2rem 0 0; font-size: clamp(2.8rem, 7vw, 5rem); line-height: 1.05; color: #53346c; }
+    h2 { margin: 0; font-size: 1.5rem; color: #53346c; }
+    p { margin: .75rem 0; }
+    .intro { max-width: 37rem; font-size: 1.18rem; }
+    .stack { color: #554761; }
+    .panel { background: #f0ece2; border-radius: 1.5rem; padding: clamp(1rem, 3vw, 1.75rem); margin-top: 1.5rem; }
+    .overview { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: start; gap: 1.75rem; }
+    figure { min-width: 0; margin: 0; }
+    figure img { width: 100%; height: auto; display: block; border-radius: 1rem; border: 1px solid #d5c9da; }
+    .button { display: inline-block; padding: .6rem .9rem; border-radius: .55rem; background: #6d208e; color: white; text-decoration: none; }
+    @media (max-width: 48rem) { .overview { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="webpage-back" id="back-to-webpage" href="../index.html#projects"><span aria-hidden="true">←</span> Back to my webpage</a>
+    <h1>OrderFlow</h1>
+    <p class="intro">A full-stack order management app. Maintain a product catalog, create and close orders, and track completed sales in the dashboard.</p>
+    <p class="stack">Angular · TypeScript · ASP.NET Core · C# · REST/JSON · SQLite Views · Docker Compose</p>
+
+    <section class="panel overview" aria-labelledby="how-it-works">
+      <figure>
+        <img src="preview.jpg" width="900" height="720" alt="OrderFlow dashboard showing sales, order counts and recent orders" />
+      </figure>
+      <div>
+        <h2 id="how-it-works">How it works</h2>
+        <p>When a customer submits an order, the client sends the list of products and their quantities as a JSON payload to the Orders API. The Orders service retrieves each product’s current price from the Catalog API and saves it with the matching order line.</p>
+        <p>Each service has its own SQLite database. SQL views calculate order totals and revenue from completed orders.</p>
+        <a class="button" id="open-local-app" href="http://localhost:8080/">Open local App</a>
+      </div>
+    </section>
+  </main>
+  <script>
+    if (location.protocol === 'http:' || location.protocol === 'https:') {
+      const openApp = document.getElementById('open-local-app');
+      const portfolio = document.getElementById('back-to-webpage');
+      const appUrl = new URL(openApp.href);
+      appUrl.searchParams.set('portfolio', portfolio.href);
+      openApp.href = appUrl.href;
+    }
+  </script>
+</body>
+</html>

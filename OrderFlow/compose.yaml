@@ -1,0 +1,35 @@
+services:
+  catalog:
+    build:
+      context: ./services
+      args:
+        SERVICE: Catalog
+    environment:
+      DatabasePath: /data/catalog.db
+    volumes:
+      - catalog-data:/data
+
+  orders:
+    build:
+      context: ./services
+      args:
+        SERVICE: Orders
+    depends_on:
+      - catalog
+    environment:
+      DatabasePath: /data/orders.db
+      CatalogUrl: http://catalog:8080/
+    volumes:
+      - orders-data:/data
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      - catalog
+      - orders
+    ports:
+      - "127.0.0.1:8080:80"
+
+volumes:
+  catalog-data:
+  orders-data:

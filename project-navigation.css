@@ -1,0 +1,28 @@
+.webpage-navigation {
+  padding: .85rem 1rem;
+}
+
+.webpage-back {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  padding: .55rem .8rem;
+  border-radius: .55rem;
+  background: #6d208e;
+  color: white;
+  font: 600 1rem/1.35 Georgia, 'Times New Roman', serif;
+  text-decoration: none;
+}
+
+.webpage-back span {
+  color: inherit;
+}
+
+.webpage-back:hover {
+  background: #571974;
+}
+
+.webpage-back:focus-visible {
+  outline: 3px solid #6d208e;
+  outline-offset: 4px;
+}

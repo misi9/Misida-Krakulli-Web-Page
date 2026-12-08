@@ -1,0 +1,278 @@
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg data-p-icon="book" [size]="22"></svg>
+      </span>
+      <span>OrderFlow</span>
+    </div>
+    <nav aria-label="Sezioni">
+      @for (item of sections; track item.id) {
+        <button type="button" class="nav-button" [attr.aria-current]="section() === item.id ? 'page' : null"
+                (click)="navigate(item.id)">{{ item.label }}</button>
+      }
+    </nav>
+    <a class="button secondary small portfolio-back" [href]="portfolioUrl">
+      <svg data-p-icon="chevron-left" [size]="15" aria-hidden="true"></svg>
+      Back to my webpage
+    </a>
+  </div>
+</header>
+
+<main [attr.aria-busy]="busy()">
+  @if (error()) {
+    <div class="feedback feedback-error" role="alert">
+      <span>{{ error() }}</span>
+      <button type="button" class="button secondary" [disabled]="busy()" (click)="refresh()">Ricarica dati</button>
+    </div>
+  }
+  @if (notice()) {
+    <p class="feedback feedback-success" role="status">{{ notice() }}</p>
+  }
+
+  @if (!summary()) {
+    @if (busy()) { <p role="status">Caricamento dei dati…</p> }
+  } @else {
+    @switch (section()) {
+      @case ('dashboard') {
+        <h1>Dashboard</h1>
+        <dl class="metrics">
+          <div><dt>Prodotti disponibili</dt><dd>{{ products().length }}</dd></div>
+          <div><dt>Ordini totali</dt><dd>{{ summary()?.orderCount }}</dd></div>
+          <div><dt>In attesa</dt><dd>{{ summary()?.pendingCount }}</dd></div>
+          <div><dt>Fatturato</dt><dd>{{ (summary()?.revenueCents ?? 0) / 100 | currency:'EUR' }}</dd></div>
+        </dl>
+        <section class="panel">
+          <h2>Tutti gli ordini</h2>
+          <ng-container [ngTemplateOutlet]="ordersTable"></ng-container>
+        </section>
+      }
+      @case ('products') {
+        <h1>Prodotti</h1>
+        <div class="workspace">
+          <section class="panel">
+            <h2>{{ editingId() === null ? 'Nuovo prodotto' : 'Modifica prodotto' }}</h2>
+            <form (ngSubmit)="saveProduct()" #productForm="ngForm">
+              <label for="product-name">Nome</label>
+              <input id="product-name" name="name" required maxlength="100" [ngModel]="name()"
+                     (ngModelChange)="name.set($event)" />
+              <label for="product-price">Prezzo (€)</label>
+              <input id="product-price" name="price" type="number" min="0.01" max="1000000" step="0.01"
+                     required [ngModel]="price()" (ngModelChange)="price.set($event)" />
+              <div class="actions">
+                <button class="button" [disabled]="busy() || productForm.invalid">Salva prodotto</button>
+                @if (editingId() !== null) {
+                  <button type="button" class="button secondary" [disabled]="busy()" (click)="resetProduct()">Annulla</button>
+                }
+              </div>
+            </form>
+          </section>
+          <section class="panel">
+            <h2>Catalogo</h2>
+            <label for="search">Cerca per nome</label>
+            <input id="search" type="search" [ngModel]="search()" (ngModelChange)="setSearch($event)" />
+
+            @if (productPage().items.length) {
+              <div class="table-wrap">
+                <table aria-label="Catalogo prodotti">
+                  <thead><tr><th>Nome</th><th>Prezzo</th><th>Azioni</th></tr></thead>
+                  <tbody>
+                    @for (product of productPage().items; track product.id) {
+                      <tr>
+                        <td>{{ product.name }}</td>
+                        <td class="amount">{{ product.priceCents / 100 | currency:'EUR' }}</td>
+                        <td>
+                          <div class="actions">
+                            <button type="button" class="button secondary small" [disabled]="busy()"
+                                    (click)="editProduct(product)">Modifica</button>
+                            <button type="button" class="button danger small" [disabled]="busy()"
+                                    (click)="deleteProduct(product)">Elimina</button>
+                          </div>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+              <ng-container [ngTemplateOutlet]="pagination"
+                            [ngTemplateOutletContext]="{ page: productPage(), list: 'products', label: 'Paginazione catalogo' }"></ng-container>
+            } @else {
+              <p class="empty">{{ search().trim() ? 'Nessun prodotto corrisponde alla ricerca.' : 'Il catalogo è vuoto.' }}</p>
+            }
+          </section>
+        </div>
+      }
+      @case ('orders') {
+        <h1>Ordini</h1>
+        <div class="workspace">
+          <section class="panel">
+            <h2 id="order-form-title" tabindex="-1">
+              {{ editingOrder() ? 'Modifica ordine #' + editingOrder()?.id : 'Nuovo ordine' }}
+            </h2>
+            @if (orderProducts().size) {
+              <form (ngSubmit)="saveOrder()">
+                @if (currentOrderLine(); as line) {
+                  <fieldset class="order-line" [disabled]="busy()">
+                    <legend aria-live="polite">Prodotto {{ orderLineIndex() + 1 }} di {{ orderLines().length }}</legend>
+                    <div class="order-line-navigation">
+                      <button class="button secondary small" type="button" [disabled]="orderLines().length === 1"
+                              (click)="removeOrderLine()">Rimuovi prodotto</button>
+                      <div class="order-line-arrows" role="group" aria-label="Navigazione prodotti dell’ordine">
+                        <button class="button secondary icon-button" type="button" [disabled]="orderLineIndex() === 0"
+                                aria-label="Prodotto precedente" title="Prodotto precedente" (click)="moveOrderLine(-1)">
+                          <svg data-p-icon="chevron-left" [size]="17" aria-hidden="true"></svg>
+                        </button>
+                        <button class="button secondary icon-button" type="button" [disabled]="orderLineIndex() + 1 === orderLines().length"
+                                aria-label="Prodotto successivo" title="Prodotto successivo" (click)="moveOrderLine(1)">
+                          <svg data-p-icon="chevron-right" [size]="17" aria-hidden="true"></svg>
+                        </button>
+                      </div>
+                    </div>
+                    <label for="order-product">Prodotto</label>
+                    <select id="order-product" name="product"
+                            [ngModel]="line.productId" (ngModelChange)="updateOrderLine({ productId: $event })">
+                      <option [ngValue]="null" disabled>Seleziona un prodotto</option>
+                      @for (product of orderProducts().values(); track product.id) {
+                        <option [ngValue]="product.id"
+                                [disabled]="product.id !== line.productId && selectedProductIds().has(product.id)">
+                          {{ product.name }} · {{ product.priceCents / 100 | currency:'EUR' }}
+                        </option>
+                      }
+                    </select>
+                    <label for="order-quantity">Quantità</label>
+                    <input id="order-quantity" name="quantity" type="number" min="1"
+                           max="1000" step="1" [required]="line.productId !== null" [ngModel]="line.quantity"
+                           (ngModelChange)="updateOrderLine({ quantity: $event })" />
+                  </fieldset>
+                }
+                <div id="order-status" aria-live="polite">
+                  @if (orderDraft().estimate; as estimate) {
+                    <p class="estimate">Totale <strong>{{ estimate.totalCents / 100 | currency:'EUR' }}</strong></p>
+                    @if (hasEmptyOrderLine()) {
+                      <p class="order-hint">Seleziona un prodotto nella riga vuota per includerlo nell’ordine.</p>
+                    }
+                  } @else {
+                    <p class="order-hint">{{ orderDraft().hint }}</p>
+                  }
+                </div>
+                <div class="order-actions">
+                  <button class="button" type="submit" [disabled]="busy() || !orderDraft().estimate"
+                          aria-describedby="order-status">{{ editingOrder() ? 'Salva modifiche' : 'Registra ordine' }}</button>
+                  <button class="button secondary" type="button" [disabled]="busy() || !canAddOrderLine()"
+                          (click)="addOrderLine()">Aggiungi prodotto</button>
+                  @if (editingOrder()) {
+                    <button class="button secondary" type="button" [disabled]="busy()"
+                            (click)="cancelOrderEdit()">Annulla modifica</button>
+                  }
+                </div>
+              </form>
+            } @else {
+              <p class="empty">Aggiungi un prodotto al catalogo per creare un ordine.</p>
+              <button type="button" class="button secondary" (click)="navigate('products')">Vai ai prodotti</button>
+            }
+          </section>
+          <section class="panel">
+            <h2>Storico ordini</h2>
+            <ng-container [ngTemplateOutlet]="ordersTable"></ng-container>
+          </section>
+        </div>
+      }
+    }
+  }
+</main>
+
+<ng-template #ordersTable>
+  @if (orderPage().items.length) {
+    <div class="order-sort" role="group" aria-labelledby="order-sort-label">
+      <span id="order-sort-label">Ordina per</span>
+      <button type="button" class="button small order-sort-button" [class.secondary]="orderSort() !== 'asc'"
+              [attr.aria-pressed]="orderSort() === 'asc'" (click)="setOrderSort('asc')">
+        <svg data-p-icon="arrow-up" [size]="15" aria-hidden="true"></svg>
+        Crescente
+      </button>
+      <button type="button" class="button small order-sort-button" [class.secondary]="orderSort() !== 'desc'"
+              [attr.aria-pressed]="orderSort() === 'desc'" (click)="setOrderSort('desc')">
+        <svg data-p-icon="arrow-down" [size]="15" aria-hidden="true"></svg>
+        Decrescente
+      </button>
+    </div>
+    <div class="table-wrap">
+      <table aria-label="Lista ordini">
+        <thead>
+          <tr>
+            <th scope="col" [attr.aria-sort]="orderSort() === 'asc' ? 'ascending' : 'descending'">Ordine</th>
+            <th scope="col">Prodotti</th>
+            <th scope="col">Totale</th>
+            <th scope="col">Stato</th>
+            @if (section() === 'orders') { <th scope="col">Azioni</th> }
+          </tr>
+        </thead>
+        <tbody>
+          @for (order of orderPage().items; track order.id) {
+            <tr>
+              <td><strong>#{{ order.id }}</strong><br><span class="muted">{{ order.createdAt | date:'dd/MM/yy HH:mm' }}</span></td>
+              <td>
+                @if (section() === 'dashboard') {
+                  <details class="order-products">
+                    <summary>{{ order.items.length }} {{ order.items.length === 1 ? 'prodotto' : 'prodotti' }}</summary>
+                    <ng-container [ngTemplateOutlet]="orderItemsList" [ngTemplateOutletContext]="{ $implicit: order.items }"></ng-container>
+                  </details>
+                } @else {
+                  <ng-container [ngTemplateOutlet]="orderItemsList" [ngTemplateOutletContext]="{ $implicit: order.items }"></ng-container>
+                }
+              </td>
+              <td class="amount">{{ order.totalCents / 100 | currency:'EUR' }}</td>
+              <td><span class="status" [attr.data-status]="order.status">{{ statusLabels[order.status] }}</span></td>
+              @if (section() === 'orders') {
+                <td>
+                  @if (order.status === 'pending') {
+                    <div class="actions order-row-actions">
+                      <button type="button" class="button secondary icon-button" [disabled]="busy() || editingOrder() !== null"
+                              title="Modifica ordine" aria-label="Modifica ordine" (click)="editOrder(order)">
+                        <svg data-p-icon="pencil" [size]="17" aria-hidden="true"></svg>
+                      </button>
+                      <button type="button" class="button confirm icon-button" [disabled]="busy() || editingOrder()?.id === order.id"
+                              title="Conferma ordine" aria-label="Conferma ordine" (click)="closeOrder(order, 'completed')">
+                        <svg data-p-icon="check" [size]="17" aria-hidden="true"></svg>
+                      </button>
+                      <button type="button" class="button danger icon-button" [disabled]="busy() || editingOrder()?.id === order.id"
+                              title="Annulla ordine" aria-label="Annulla ordine" (click)="closeOrder(order, 'cancelled')">
+                        <svg data-p-icon="trash" [size]="17" aria-hidden="true"></svg>
+                      </button>
+                    </div>
+                  }
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <ng-container [ngTemplateOutlet]="pagination"
+                  [ngTemplateOutletContext]="{ page: orderPage(), list: section(), label: 'Paginazione ordini' }"></ng-container>
+  } @else {
+    <p class="empty">Nessun ordine registrato.</p>
+  }
+</ng-template>
+
+<ng-template #orderItemsList let-items>
+  <ul class="order-items">
+    @for (item of items; track item.productId) {
+      <li>{{ item.quantity }} × {{ item.productName }}</li>
+    }
+  </ul>
+</ng-template>
+
+<ng-template #pagination let-page="page" let-list="list" let-label="label">
+  <div class="pagination" role="group" [attr.aria-label]="label">
+    <button class="button secondary icon-button" type="button" [disabled]="page.index === 0"
+            aria-label="Pagina precedente" title="Pagina precedente" (click)="movePage(list, -1)">
+      <svg data-p-icon="chevron-left" [size]="17" aria-hidden="true"></svg>
+    </button>
+    <span aria-live="polite">Pagina {{ page.index + 1 }} di {{ page.count }}</span>
+    <button class="button secondary icon-button" type="button" [disabled]="page.index + 1 === page.count"
+            aria-label="Pagina successiva" title="Pagina successiva" (click)="movePage(list, 1)">
+      <svg data-p-icon="chevron-right" [size]="17" aria-hidden="true"></svg>
+    </button>
+  </div>
+</ng-template>

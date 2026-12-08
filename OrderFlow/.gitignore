@@ -1,0 +1,8 @@
+.DS_Store
+**/bin/
+**/obj/
+**/data/
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+__pycache__/
